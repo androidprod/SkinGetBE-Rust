@@ -64,6 +64,7 @@ static PROTOCOL_MAP: Lazy<HashMap<u32, &'static str>> = Lazy::new(|| {
     m.insert(2169, "26.45");
     m.insert(2193, "26.52");
     m.insert(2225, "26.60");
+    m.insert(2259, "26.70");
     m
 });
 
@@ -124,4 +125,16 @@ pub fn set_fallback_version(v: &str) {
 
 pub fn set_fallback_protocol(p: u16) {
     *FALLBACK_PROTOCOL.lock().unwrap() = p;
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn latest_version_is_26_70() {
+        assert_eq!(get_latest_protocol(), 2259);
+        assert_eq!(get_latest_version(), "26.70");
+        assert_eq!(resolve_version(2259), "26.70");
+    }
 }

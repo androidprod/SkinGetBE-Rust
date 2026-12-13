@@ -44,6 +44,8 @@ async fn main() -> anyhow::Result<()> {
 
     let config_mgr = ConfigManager::new(&config_path);
     let config = config_mgr.load()?;
+    skingetbe::bedrock::set_fallback_version(&config.version);
+    skingetbe::bedrock::set_fallback_protocol(config.protocol);
 
     Logger::status("Version", &config.version);
     Logger::status("Protocol", config.protocol);
@@ -62,14 +64,12 @@ async fn main() -> anyhow::Result<()> {
     .await?;
     let lan_bind_addr = format!("{}:7551", config.bind_addr).parse()?;
     let lan_signaling = LanSignaling::new(network_id, lan_bind_addr).await?;
-    let advertised_protocol = skingetbe::bedrock::get_latest_protocol() as u32;
-    let advertised_version = skingetbe::bedrock::get_latest_version();
     let mut server_data = ServerData::new(
         "SkinGetBE NetherNet Server".to_string(),
         "Skin Capture".to_string(),
     );
-    server_data.protocol_version = advertised_protocol;
-    server_data.game_version = advertised_version;
+    server_data.protocol_version = config.protocol as u32;
+    server_data.game_version = config.version.clone();
     server_data.player_count = 0;
     server_data.max_player_count = 1;
     signaling.set_server_data(server_data.clone());
@@ -211,7 +211,7 @@ async fn handle_session(accepted: AcceptedSession, config: Arc<Config>) -> anyho
                     tracing::info!("RequestNetworkSettings proto={} ({})", proto, ver);
                     compression_enabled = true;
                     // NetworkSettings itself is always uncompressed.
-                    let ns = skingetbe::bedrock::build_network_settings();
+                    let ns = skingetbe::bedrock::build_network_settings_for_protocol(proto);
                     let resp = build_single_batch(&ns, false);
                     tracing::info!("Sending NetworkSettings {} bytes", resp.len());
                     if let Err(e) = session.send(resp.into()).await {

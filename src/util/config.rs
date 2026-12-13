@@ -31,8 +31,8 @@ pub struct Config {
 impl Default for Config {
     fn default() -> Self {
         Self {
-            version: "1.26.21".to_string(),
-            protocol: 975,
+            version: bedrock::get_latest_version(),
+            protocol: bedrock::get_latest_protocol(),
             port: 19132,
             bind_addr: "0.0.0.0".to_string(),
             savemode: 2,
@@ -105,15 +105,18 @@ impl ConfigManager {
         let latest_version = bedrock::get_latest_version();
 
         let protocol_missing = config.protocol == 0;
-        let version_empty = config.version.trim().is_empty();
+        let version_trimmed = config.version.trim();
+        let version_auto = version_trimmed.is_empty()
+            || version_trimmed.eq_ignore_ascii_case("latest")
+            || version_trimmed.eq_ignore_ascii_case("auto");
 
-        if protocol_missing || version_empty {
+        if protocol_missing || version_auto {
             Logger::status_text(
                 "Config missing version/protocol, filling defaults from latest supported"
                     .to_string(),
             );
             return Config {
-                version: if version_empty {
+                version: if version_auto {
                     latest_version
                 } else {
                     config.version.clone()
@@ -144,11 +147,11 @@ fn format_config_with_comments(config: &Config) -> String {
     format!(
         concat!(
             "{{\n",
-            "  // Minecraft Bedrock version string shown in the server list.\n",
+            "  // Minecraft Bedrock version string shown in discovery (empty or \"latest\" uses the latest supported).\n",
             "  \"version\": \"{}\",\n",
-            "  // Bedrock protocol number. Keep this aligned with the client version.\n",
+            "  // Bedrock protocol number (0 uses the latest supported). Keep this aligned with the client version.\n",
             "  \"protocol\": {},\n",
-            "  // UDP port to listen on.\n",
+            "  // TCP port for NetherNet HTTP signaling (LAN discovery uses UDP 7551).\n",
             "  \"port\": {},\n",
             "  // Local bind address. 0.0.0.0 listens on all network interfaces.\n",
             "  \"bind_addr\": \"{}\",\n",
@@ -244,8 +247,8 @@ mod tests {
     fn test_default_config() {
         let config = Config::default();
         assert_eq!(config.port, 19132);
-        assert_eq!(config.protocol, 975);
-        assert_eq!(config.version, "1.26.21");
+        assert_eq!(config.protocol, 2259);
+        assert_eq!(config.version, "26.70");
     }
 
     #[tokio::test]
@@ -275,8 +278,8 @@ mod tests {
     fn test_commented_config_deserializes() {
         let raw = r#"{
             // Keep latest supported client here.
-            "version": "1.26.21",
-            "protocol": 975,
+            "version": "26.70",
+            "protocol": 2259,
             "port": 19132,
             "bind_addr": "0.0.0.0",
             "savemode": 1
@@ -284,6 +287,23 @@ mod tests {
 
         let stripped = strip_json_comments(raw);
         let config: Config = serde_json::from_str(&stripped).unwrap();
+        assert_eq!(config.version, "26.70");
+        assert_eq!(config.protocol, 2259);
         assert_eq!(config.savemode, 1);
+    }
+
+    #[test]
+    fn test_normalize_fills_latest_for_zero_or_latest_keyword() {
+        let config = Config {
+            version: "latest".to_string(),
+            protocol: 0,
+            port: 19132,
+            bind_addr: "0.0.0.0".to_string(),
+            savemode: 2,
+        };
+
+        let normalized = ConfigManager::normalize_supported_version(&config);
+        assert_eq!(normalized.protocol, 2259);
+        assert_eq!(normalized.version, "26.70");
     }
 }

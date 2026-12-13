@@ -28,7 +28,7 @@ The running binary uses [`nethernet-tokio`](https://github.com/bedrock-crustacea
 - WebRTC reliable/unreliable data channels handled per connection; Bedrock NetworkSettings, Login parsing, raw-DEFLATE batch handling, and response encoding.
 - Player name and skin data extraction from Login JWT payloads; RGBA skin saved as PNG with a JSON sidecar.
 - Save modes: disabled (`0`), overwrite (`1`), or numbered duplicates (`2`).
-- Colored logs, JSONC configuration, and a protocol-to-version lookup table (currently through **26.60 / 2225**).
+- Colored logs, JSONC configuration, and a protocol-to-version lookup table (currently through **26.70 / 2259**).
 - Not a full game server; cape images and geometry are not saved as separate files.
 - Xbox Live session registration / Microsoft-authenticated server operation is not implemented. The server identity used for signaling is generated on each start rather than persisted.
 
@@ -70,8 +70,8 @@ On first run, `config.jsonc` is created **next to the executable** (for `cargo r
 
 ```jsonc
 {
-  "version": "1.26.21",
-  "protocol": 975,
+  "version": "26.70",
+  "protocol": 2259,
   "port": 19132,
   "bind_addr": "0.0.0.0",
   "savemode": 2
@@ -82,10 +82,10 @@ On first run, `config.jsonc` is created **next to the executable** (for `cargo r
 |-----|---------|
 | `port` | HTTP signaling TCP listen port (default `19132`) |
 | `bind_addr` | Local bind address for signaling and LAN discovery |
-| `protocol`, `version` | Configured Bedrock protocol/version; defaults `975` / `1.26.21` |
+| `protocol`, `version` | Configured Bedrock protocol/version; defaults `2259` / `26.70` |
 | `savemode` | `0` no files, `1` overwrite, `2` save numbered duplicates |
 
-JSONC comments are supported. Only a **protocol value of `0`** or an **empty version** is filled from the latest mapping; omitting a key uses the built-in default instead. Other nonempty values are not automatically replaced. **Currently, discovery advertises the latest version from `src/bedrock/version.rs` rather than these config values.** With the defaults above, the startup log shows `975 / 1.26.21`, but discovery advertises `2225 / 26.60`. Edit `config.jsonc` to make the displayed settings match your client; this does not change the current discovery-advertisement behavior.
+JSONC comments are supported. A **protocol value of `0`** or an **empty / `"latest"` version** is filled from the latest mapping (`2259 / 26.70`); omitting a key uses the built-in default instead. Other nonempty values are kept as configured and used for both LAN and HTTP discovery advertisement.
 
 To connect, select the LAN entry or add the server by its address and signaling port in Bedrock. If Login is successfully parsed, files appear in `skins/` next to the executable, for example `skins/Steve_Standard_Steve.png` and `skins/Steve_Standard_Steve.json`. In mode `2`, duplicates receive suffixes such as `_1`. The client is disconnected after capture.
 

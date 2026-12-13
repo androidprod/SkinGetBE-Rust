@@ -592,4 +592,15 @@ mod tests {
         assert_eq!(parsed.player_name, "Steve");
         assert_eq!(parsed.skin_id, "Standard_Steve");
     }
+
+    #[test]
+    fn parses_latest_26_70_protocol_login() {
+        let parsed = parse_login_packet(&login_payload(2259, ProtocolEncoding::U32Be, true))
+            .unwrap()
+            .expect("login should parse");
+
+        assert_eq!(parsed.protocol, 2259);
+        assert_eq!(parsed.player_name, "Steve");
+        assert_eq!(parsed.skin_id, "Standard_Steve");
+    }
 }
